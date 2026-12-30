@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm');
+const context=vm.createContext({onmessage:null, postMessage:m=>messages.push(m)});
+const messages=[];
+context.importScripts=(...names)=>names.forEach(n=>vm.runInContext(fs.readFileSync('src/'+n,'utf8'),context,{filename:n}));
+vm.runInContext(fs.readFileSync('src/worker.js','utf8'),context,{filename:'worker.js'});
+function request(data) { context.onmessage({data}); return messages.pop(); }
+assert.equal(request({id:1,type:'search',query:'x'}).type,'error');
+assert.equal(request({id:2,type:'build',sample:true}).count,10);
+let result=request({id:3,type:'search',query:'"red clock"'});
+assert.equal(result.results.plain[0].id,'a');
+assert.equal(result.results.bm25[0].id,'b');
+const part=result.results.bm25[0].parts.find(p=>p.kind==='phrase');
+assert.equal(result.documents.find(d=>d.id==='b').text.slice(part.start,part.end),'red clock');
+assert.equal(request({id:4,type:'build',sample:false,docs:[{id:'x',text:'e\u0301'}]}).type,'built');
+result=request({id:5,type:'search',query:'é'});
+const term=result.results.bm25[0].parts[0];
+assert.equal(result.documents[0].text.slice(term.start,term.end),'e\u0301');
+assert.equal(request({id:6,type:'search',query:'"bad'}).type,'error');
+console.log('PASS worker protocol, phrase ranking and original ranges');
