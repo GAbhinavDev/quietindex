@@ -1,13 +1,32 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const worker = new Worker('../src/worker.js');
-let sequence = 0, ready = false, corpusLabel = '', pendingLabel = '';
+let sequence = 0, generation = 0, ready = false, corpusLabel = '', pendingLabel = '';
 function send(data) { worker.postMessage({...data, id:++sequence}); }
 function build(sample) {
+  generation++;
   const docs = $('docs').value.split(/\n\s*\n/u).filter(s=>s.trim()).map((text,i)=>({id:String(i+1),text}));
   $('plain').replaceChildren(); $('bm25').replaceChildren();
   pendingLabel=sample?'sample':'pasted'; ready=false; $('search').disabled=true; $('status').textContent='Building in worker…';
   send({type:'build',sample,docs});
+}
+async function buildFiles() {
+  const token=++generation, files=[...$('files').files];
+  sequence++; // Invalidate any older result while file reads are pending.
+  ready=false; $('search').disabled=true; $('plain').replaceChildren(); $('bm25').replaceChildren();
+  if (!files.length) { $('status').textContent='Select files first'; return; }
+  if (files.length>10000 || files.some(f=>f.size>200000) || files.reduce((n,f)=>n+f.size,0)>5000000) { $('status').textContent='File selection exceeds limits'; return; }
+  $('status').textContent='Reading selected files locally…'; pendingLabel='file';
+  try {
+    const docs=await Promise.all(files.map(async (f,i)=>({id:`${i+1}: ${f.name}`,text:await f.text()})));
+    if(token!==generation) return;
+    send({type:'build',sample:false,docs});
+  } catch(e) { if(token===generation) $('status').textContent='Could not read selected files'; }
+}
+function clearAll() {
+  generation++; ready=false; $('search').disabled=true; $('docs').value=''; $('files').value=''; $('query').value='';
+  $('plain').replaceChildren(); $('bm25').replaceChildren(); $('status').textContent='Clearing…';
+  send({type:'clear'});
 }
 function search() {
   if (!ready) return;
@@ -40,6 +59,7 @@ function showColumn(id, rows, documents) {
 worker.onmessage = ({data}) => {
   if (data.id !== sequence) return;
   if (data.type==='error') { $('status').textContent=data.message; $('search').disabled=!ready; return; }
+  if (data.type==='cleared') $('status').textContent='Cleared active index and inputs';
   if (data.type==='built') { ready=true; corpusLabel=`${data.count} ${pendingLabel} documents`; $('search').disabled=false; $('status').textContent=`Indexed ${corpusLabel}`; search(); }
   if (data.type==='results') {
     showColumn('plain',data.results.plain,data.documents); showColumn('bm25',data.results.bm25,data.documents);
@@ -47,6 +67,8 @@ worker.onmessage = ({data}) => {
   }
 };
 worker.onerror = () => { ready=false; $('search').disabled=true; $('status').textContent='Worker failed to load. Serve this page over local HTTP.'; };
+$('files-build').addEventListener('click',buildFiles);
+$('clear').addEventListener('click',clearAll);
 $('sample').addEventListener('click',()=>build(true));
 $('build').addEventListener('click',()=>build(false));
 $('search').addEventListener('click',search);

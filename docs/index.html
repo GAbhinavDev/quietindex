@@ -3,8 +3,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><title>QuietIndex</title></head>
 <body><main><header><p class="eyebrow">LOCAL SEARCH LAB</p><h1>QuietIndex</h1><p>Why did this result rank here? Compare two rankings of the same documents.</p></header>
-<section class="panel"><h2>Corpus</h2><p>Use the synthetic sample, or paste documents separated by a blank line. The index lives in a worker's memory. Reloading discards it.</p>
+<section class="panel"><h2>Corpus</h2><p>Use the synthetic sample, or paste documents separated by a blank line. The index lives in a worker's memory. Reloading or Clear All discards the active index. Clear All is not a secure memory wipe.</p>
 <label for="docs">Local documents</label><textarea id="docs" rows="4" placeholder="Paste one document&#10;&#10;Then another"></textarea>
+<label for="files">Local text or Markdown files</label><input id="files" type="file" accept=".txt,.md,text/plain,text/markdown" multiple>
+<div class="controls"><button id="files-build">Index selected files</button><button id="clear">Clear All</button></div>
 <div class="controls"><button id="sample">Use sample</button><button id="build">Index pasted text</button><span id="status" role="status">Starting worker…</span></div></section>
 <section class="panel"><h2>Search</h2><label for="query">Query (put a phrase in double quotes)</label>
 <div class="controls"><input id="query" value="&quot;red clock&quot;" maxlength="1024"><button id="search">Search</button></div>

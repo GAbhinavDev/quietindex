@@ -17,4 +17,6 @@ result=request({id:5,type:'search',query:'é'});
 const term=result.results.bm25[0].parts[0];
 assert.equal(result.documents[0].text.slice(term.start,term.end),'e\u0301');
 assert.equal(request({id:6,type:'search',query:'"bad'}).type,'error');
+assert.equal(request({id:7,type:'clear'}).type,'cleared');
+assert.equal(request({id:8,type:'search',query:'é'}).type,'error');
 console.log('PASS worker protocol, phrase ranking and original ranges');
