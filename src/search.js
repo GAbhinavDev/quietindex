@@ -63,7 +63,8 @@ function phraseRange(doc, phrase) {
   }
   return null;
 }
-function search(index, query) {
+function search(index, query, phraseBonus = 3) {
+  if (typeof phraseBonus !== 'number' || !Number.isFinite(phraseBonus) || phraseBonus < 0 || phraseBonus > 5) throw new Error('Phrase bonus must be between 0 and 5');
   const { terms, phrases } = parseQuery(query), candidates = new Set();
   for (const term of terms) for (const d of (index.postings.get(term) || new Map()).keys()) candidates.add(d);
   const plain = [], bm25 = [], N = index.docs.length, avg = index.averageLength || 1;
@@ -80,7 +81,7 @@ function search(index, query) {
     }
     for (const phrase of phrases) {
       const range = phraseRange(doc, phrase);
-      if (range) rankedParts.push({ kind: 'phrase', term: phrase.join(' '), score: 3, ...range });
+      if (range) rankedParts.push({ kind: 'phrase', term: phrase.join(' '), score: phraseBonus, ...range });
     }
     plain.push({ id: doc.id, score: plainParts.length, parts: plainParts });
     bm25.push({ id: doc.id, score: rankedParts.reduce((sum, p) => sum + p.score, 0), parts: rankedParts });

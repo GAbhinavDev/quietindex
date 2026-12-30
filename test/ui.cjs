@@ -8,8 +8,8 @@ class Element {
   addEventListener(name, fn) { this.listeners[name]=fn; }
   click() { return this.listeners.click?.({}); }
 }
-const ids={}; for (const id of ['docs','files','files-build','clear','query','sample','build','search','status','plain','bm25','evaluation']) ids[id]=new Element(id);
-ids.query.value='"red clock"';
+const ids={}; for (const id of ['docs','files','files-build','clear','query','bonus','bonus-value','sample','build','search','status','plain','bm25','evaluation']) ids[id]=new Element(id);
+ids.bonus.value='3'; ids.query.value='"red clock"';
 const examples=['red clock','"red clock"','పుస్తకం','bicycle repair'].map(q=>{const b=new Element('button');b.dataset.query=q;return b;});
 const document={getElementById:id=>ids[id],createElement:t=>new Element(t),createTextNode:t=>({textContent:t}),querySelectorAll:()=>examples};
 let instance;
@@ -20,7 +20,7 @@ class Worker {
     try {
       if (m.type==='build') { this.docs=m.sample?sample.docs:m.docs; this.index=Q.build(this.docs); this.onmessage({data:{id:m.id,type:'built',count:this.docs.length}}); }
       else if(m.type==='clear') { this.docs=undefined; this.index=undefined; this.onmessage({data:{id:m.id,type:'cleared'}}); }
-      else this.onmessage({data:{id:m.id,type:'results',results:Q.search(this.index,m.query),documents:this.docs}});
+      else this.onmessage({data:{id:m.id,type:'results',results:Q.search(this.index,m.query,m.phraseBonus),documents:this.docs}});
     } catch(e) { this.onmessage({data:{id:m.id,type:'error',message:e.message}}); }
   }
 }
@@ -29,6 +29,11 @@ vm.runInContext(fs.readFileSync('docs/evaluation.js','utf8'),context);
 vm.runInContext(fs.readFileSync('docs/app.js','utf8'),context);
 assert.match(ids.status.textContent,/10 sample documents/);
 assert.match(ids.plain.children[0].children[0].textContent,/Document a/);
+assert.match(ids.bm25.children[0].children[0].textContent,/Document b/);
+ids.bonus.value='0'; ids.bonus.listeners.input();
+assert.match(ids.bm25.children[0].children[0].textContent,/Document a/);
+assert.equal(ids['bonus-value'].textContent,'0');
+ids.bonus.value='3'; ids.bonus.listeners.input();
 assert.match(ids.bm25.children[0].children[0].textContent,/Document b/);
 const card=ids.bm25.children[0], phrase=card.children.find(x=>x.textContent?.startsWith('phrase:'));
 phrase.click();

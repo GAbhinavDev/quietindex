@@ -31,7 +31,7 @@ function clearAll() {
 function search() {
   if (!ready) return;
   $('plain').replaceChildren(); $('bm25').replaceChildren();
-  $('status').textContent='Searching in worker…'; send({type:'search',query:$('query').value});
+  $('status').textContent='Searching in worker…'; send({type:'search',query:$('query').value,phraseBonus:Number($('bonus').value)});
 }
 function node(tag, text, className) {
   const el=document.createElement(tag); if (text !== undefined) el.textContent=text;
@@ -72,6 +72,7 @@ $('clear').addEventListener('click',clearAll);
 $('sample').addEventListener('click',()=>build(true));
 $('build').addEventListener('click',()=>build(false));
 $('search').addEventListener('click',search);
+$('bonus').addEventListener('input',()=>{ $('bonus-value').textContent=$('bonus').value; search(); });
 $('query').addEventListener('keydown',e=>{if(e.key==='Enter') search();});
 document.querySelectorAll('[data-query]').forEach(b=>b.addEventListener('click',()=>{ $('query').value=b.dataset.query; search(); }));
 const ev=$('evaluation'), intro=node('p',EVALUATION.description);
